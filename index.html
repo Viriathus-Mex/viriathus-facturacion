@@ -14,8 +14,13 @@
   #zona:hover, #zona.encima { background: rgba(196, 189, 151, .13); }
   #zona small { display: block; color: var(--suave); font-size: 15px; margin-top: 6px; }
   .error { color: var(--error); margin-top: 12px; }
+  .marca { display: flex; align-items: center; padding: 0 4px; }
+  .marca input, #todos { width: 22px; height: 22px; accent-color: var(--beige); cursor: pointer; }
+  .barra { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 16px; }
+  .barra label { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; }
+  #descargar { margin: 0; font: inherit; cursor: pointer; background: var(--beige); color: #1e1d1c; border: 0; border-radius: 2px; padding: 10px 18px; }
   #lista { margin-top: 20px; }
-  .renglon { display: grid; grid-template-columns: minmax(0, 2fr) auto auto minmax(0, 1.6fr) auto auto auto auto; gap: 8px; background: var(--tarjeta); border: 1px solid var(--linea); padding: 10px 12px; margin-bottom: 8px; }
+  .renglon { display: grid; grid-template-columns: auto minmax(0, 2fr) auto auto minmax(0, 1.6fr) auto auto auto auto; gap: 8px; background: var(--tarjeta); border: 1px solid var(--linea); padding: 10px 12px; margin-bottom: 8px; }
   .c { display: flex; flex-direction: column; align-items: flex-start; text-align: left; font: inherit; cursor: pointer; background: var(--fondo);
     color: var(--tinta); border: 1px solid var(--linea); border-radius: 2px; padding: 6px 11px 7px; max-width: 100%; }
   .c:hover { border-color: var(--beige); }
@@ -30,9 +35,14 @@
   <div id="zona" tabindex="0" role="button">Arrastra aquí el archivo .txt de Casa Palacio<small>o haz clic para buscarlo</small></div>
   <input type="file" id="archivo" accept=".txt,text/plain" hidden>
   <div class="error" id="error"></div>
+  <div class="barra" id="barra" hidden>
+    <label><input type="checkbox" id="todos" checked> Seleccionar todos</label>
+    <button id="descargar">Descargar productos para CONTPAQi (Importar catálogo)</button>
+  </div>
   <div id="lista"></div>
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
 // Lee el reporte de ventas de Casa Palacio (.txt separado por «|») y muestra cada producto vendido con sus datos:
 // un clic en un dato lo copia para pegarlo en CONTPAQi. El archivo se lee aquí mismo, no se sube a ningún lado.
@@ -44,8 +54,11 @@ function mostrar(texto) {
   $("error").textContent = "";
   const filas = texto.split(/\r?\n/).map((l) => l.split("|")).filter((c) => /^\d+$/.test(c[0].trim()) && c.length >= 12);
   const vendidos = filas.filter((c) => num(c[8]) > 0);                      // solo ventas (las devoluciones no se facturan)
+  ultimos = vendidos;
+  $("barra").hidden = !vendidos.length;
+  $("todos").checked = true;
   if (!vendidos.length) { $("lista").innerHTML = ""; $("error").textContent = "No encontré productos vendidos en este archivo."; return; }
-  $("lista").innerHTML = vendidos.map((c) => {
+  $("lista").innerHTML = vendidos.map((c, k) => {
     const sku = String(parseInt(c[0], 10)), modelo = c[3].trim(), desc = c[4].trim().replace(/\s+/g, " ");
     const datos = [
       ["Producto", `sku ${sku} mod ${modelo} ${desc}`, true],
@@ -53,10 +66,49 @@ function mostrar(texto) {
       ["Cantidad", String(num(c[8]))], ["Precio", num(c[9]).toFixed(2)],
       ["Clave", "49101600"], ["Unidad", "PIEZA"],
     ];
-    return `<div class="renglon">${datos.map(([e, v, largo]) =>
+    return `<div class="renglon"><label class="marca" title="Incluir en el Excel"><input type="checkbox" class="elegir" data-k="${k}" checked></label>${datos.map(([e, v, largo]) =>
       `<button class="c${largo ? " largo" : ""}" data-v="${esc(v)}"><small>${e}</small><span>${esc(v)}</span></button>`).join("")}</div>`;
   }).join("");
 }
+
+// ---------- Excel para «Importar catálogo» de CONTPAQi (columnas de la plantilla ImportacionProducto) ----------
+let ultimos = [];
+const COLUMNAS = ["% Comisión", "Cantidad mín.", "Cargo Aduanal (DTA)", "Categoría1", "Categoría2", "Categoría3", "Categoría4", "Clave",
+  "Clave Prod/Serv SAT", "Clave Unidad SAT", "Código de barras", "Código Tipo producto", "Descripción completa", "Disponible a la venta",
+  "Divisa", "Fecha Descontinuado", "Fecha Promo Fin", "Fecha Promo Inicio", "Garantía", "ID Alterno", "ID Producto", "Impuesto",
+  "Impuesto Aduana", "Lista de precio 1", "Lista de precio 2", "Lista de precio 3", "Lista de precio 4", "Lista de precio 5", "Nuevo Producto",
+  "Precio Costo", "Precio Lista", "Precio Promo", "Precio Tipo Cliente 1", "Precio Tipo Cliente 2", "Precio Tipo Cliente 3",
+  "Precio Tipo Cliente 4", "Precio Tipo Cliente 5", "Producto", "Producto Demo", "Servicio", "Unidad Base", "Unidad de Compra",
+  "Unidad de Venta", "Unidad Fiscal", "Usa Lote y caducidad", "Usa No. Serie", "Venta en negativo", "Volumen"];
+function descargarProductos() {
+  const elegidos = [...document.querySelectorAll(".elegir:checked")].map((x) => ultimos[Number(x.dataset.k)]);
+  if (!elegidos.length) { $("error").textContent = "Marca al menos un producto para descargar."; return; }
+  $("error").textContent = "";
+  const filas = elegidos.map((c) => {
+    const sku = String(parseInt(c[0], 10)), modelo = c[3].trim(), desc = c[4].trim().replace(/\s+/g, " ");
+    const f = {
+      "Clave": 49101600, "Clave Prod/Serv SAT": 49101600, "Clave Unidad SAT": "H87", "Código Tipo producto": 1,
+      "Disponible a la venta": 1, "Divisa": "MXN", "Impuesto": "IVA 16%", "Nuevo Producto": 1,
+      "Precio Lista": Number(num(c[9]).toFixed(2)), "Producto": `sku ${sku} mod ${modelo} ${desc}`, "Producto Demo": 0, "Servicio": 0,
+      "Unidad Base": "PIEZA", "Unidad de Compra": "PIEZA", "Unidad de Venta": "PIEZA", "Unidad Fiscal": "PIEZA",
+      "Usa Lote y caducidad": 0, "Usa No. Serie": 0, "Venta en negativo": 0,
+    };
+    return COLUMNAS.map((k) => (k in f ? f[k] : null));
+  });
+  const hoja = XLSX.utils.aoa_to_sheet([COLUMNAS, ...filas]);
+  const libro = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(libro, hoja, "Hoja1");
+  XLSX.writeFile(libro, "ImportacionProducto_CasaPalacio.xlsx");
+}
+$("descargar").onclick = descargarProductos;
+// «Seleccionar todos» marca o desmarca todos; si se desmarca uno, «todos» se desmarca solo
+$("todos").onchange = () => document.querySelectorAll(".elegir").forEach((x) => (x.checked = $("todos").checked));
+document.addEventListener("change", (e) => {
+  if (!e.target.classList.contains("elegir")) return;
+  const cajas = [...document.querySelectorAll(".elegir")];
+  $("todos").checked = cajas.every((x) => x.checked);
+  $("todos").indeterminate = !$("todos").checked && cajas.some((x) => x.checked);
+});
 
 async function copiar(t) {
   try { await navigator.clipboard.writeText(t); }
