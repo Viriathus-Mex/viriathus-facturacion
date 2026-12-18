@@ -89,7 +89,8 @@ function descargarProductos() {
   const filas = elegidos.map((c) => {
     const sku = String(parseInt(c[0], 10)), modelo = c[3].trim(), desc = oracion(c[4]);
     const f = {
-      "Clave": sku, "Clave Prod/Serv SAT": 49101600,          // Clave = SKU de Casa Palacio (único); la del SAT siempre 49101600 "Clave Unidad SAT": "H87", "Código Tipo producto": 1,
+      // Clave = SKU de Casa Palacio (único); la clave del SAT siempre 49101600
+      "Clave": sku, "Clave Prod/Serv SAT": 49101600, "Clave Unidad SAT": "H87", "Código Tipo producto": 1,
       "Disponible a la venta": 1, "Divisa": "MXN", "Impuesto": "IVA 16%", "Nuevo Producto": 1,
       "Precio Lista": Number(num(c[9]).toFixed(2)), "Producto": `sku ${sku} mod ${modelo} ${desc}`, "Producto Demo": 0, "Servicio": 0,
       "Unidad Base": "PIEZA", "Unidad de Compra": "PIEZA", "Unidad de Venta": "PIEZA", "Unidad Fiscal": "PIEZA",
