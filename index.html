@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facturación · Viriathus</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+  :root { --fondo: #272625; --tarjeta: #1e1d1c; --tinta: #f2efe6; --suave: #a8a294; --linea: #3b3936; --beige: #c4bd97; --ok: #8fbf8f; --error: #e8857b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--fondo); color: var(--tinta); font-family: "Times New Roman", Times, serif; font-size: 17px; }
+  main { max-width: 1180px; margin: 0 auto; padding: 28px; }
+  #zona { border: 1.5px dashed var(--beige); border-radius: 3px; padding: 34px 20px; text-align: center; cursor: pointer; background: rgba(196, 189, 151, .05); }
+  #zona:hover, #zona.encima { background: rgba(196, 189, 151, .13); }
+  #zona small { display: block; color: var(--suave); font-size: 15px; margin-top: 6px; }
+  .error { color: var(--error); margin-top: 12px; }
+  #lista { margin-top: 20px; }
+  .renglon { display: grid; grid-template-columns: minmax(0, 2fr) auto auto minmax(0, 1.6fr) auto auto; gap: 8px; background: var(--tarjeta); border: 1px solid var(--linea); padding: 10px 12px; margin-bottom: 8px; }
+  .c { display: flex; flex-direction: column; align-items: flex-start; text-align: left; font: inherit; cursor: pointer; background: var(--fondo);
+    color: var(--tinta); border: 1px solid var(--linea); border-radius: 2px; padding: 6px 11px 7px; max-width: 100%; }
+  .c:hover { border-color: var(--beige); }
+  .c small { color: var(--suave); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+  .c span { font-size: 17px; word-break: break-word; }
+  @media (max-width: 900px) { .renglon { display: flex; flex-wrap: wrap; } .c.largo { flex: 1 1 100%; } }
+  .c.copiado { border-color: var(--ok); background: rgba(143, 191, 143, .15); }
+</style>
+</head>
+<body>
+<main>
+  <div id="zona" tabindex="0" role="button">Arrastra aquí el archivo .txt de Casa Palacio<small>o haz clic para buscarlo</small></div>
+  <input type="file" id="archivo" accept=".txt,text/plain" hidden>
+  <div class="error" id="error"></div>
+  <div id="lista"></div>
+</main>
+
+<script>
+// Lee el reporte de ventas de Casa Palacio (.txt separado por «|») y muestra cada producto vendido con sus datos:
+// un clic en un dato lo copia para pegarlo en CONTPAQi. El archivo se lee aquí mismo, no se sube a ningún lado.
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const num = (t) => { t = String(t || "").trim(); const v = parseFloat(t.replace(/[-\s,]/g, "")) || 0; return t.endsWith("-") || t.startsWith("-") ? -v : v; };
+
+function mostrar(texto) {
+  $("error").textContent = "";
+  const filas = texto.split(/\r?\n/).map((l) => l.split("|")).filter((c) => /^\d+$/.test(c[0].trim()) && c.length >= 12);
+  const vendidos = filas.filter((c) => num(c[8]) > 0);                      // solo ventas (las devoluciones no se facturan)
+  if (!vendidos.length) { $("lista").innerHTML = ""; $("error").textContent = "No encontré productos vendidos en este archivo."; return; }
+  $("lista").innerHTML = vendidos.map((c) => {
+    const sku = String(parseInt(c[0], 10)), modelo = c[3].trim(), desc = c[4].trim().replace(/\s+/g, " ");
+    const datos = [
+      ["Producto", `sku ${sku} mod ${modelo} ${desc}`, true],
+      ["SKU", sku], ["Modelo", modelo], ["Descripción", desc],
+      ["Cantidad", String(num(c[8]))], ["Precio", num(c[9]).toFixed(2)],
+    ];
+    return `<div class="renglon">${datos.map(([e, v, largo]) =>
+      `<button class="c${largo ? " largo" : ""}" data-v="${esc(v)}"><small>${e}</small><span>${esc(v)}</span></button>`).join("")}</div>`;
+  }).join("");
+}
+
+async function copiar(t) {
+  try { await navigator.clipboard.writeText(t); }
+  catch { const a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); }
+}
+document.addEventListener("click", async (e) => {
+  const c = e.target.closest(".c");
+  if (!c) return;
+  await copiar(c.dataset.v);
+  document.querySelectorAll(".c.copiado").forEach((x) => x.classList.remove("copiado"));
+  c.classList.add("copiado");
+});
+
+async function leer(f) {
+  if (!f) return;
+  const buf = await f.arrayBuffer();
+  let texto;
+  try { texto = new TextDecoder("utf-8", { fatal: true }).decode(buf); } catch { texto = new TextDecoder("windows-1252").decode(buf); }
+  mostrar(texto);
+}
+const zona = $("zona");
+zona.onclick = () => $("archivo").click();
+zona.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") $("archivo").click(); };
+$("archivo").onchange = () => { leer($("archivo").files[0]); $("archivo").value = ""; };
+zona.ondragover = (e) => { e.preventDefault(); zona.classList.add("encima"); };
+zona.ondragleave = () => zona.classList.remove("encima");
+zona.ondrop = (e) => { e.preventDefault(); zona.classList.remove("encima"); leer(e.dataTransfer.files[0]); };
+</script>
+</body>
+</html>
