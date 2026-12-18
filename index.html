@@ -66,7 +66,7 @@ function mostrar(texto) {
       ["Producto", `sku ${sku} mod ${modelo} ${desc}`, true],
       ["SKU", sku], ["Modelo", modelo], ["Descripción", desc],
       ["Cantidad", String(num(c[8]))], ["Precio", num(c[9]).toFixed(2)],
-      ["Clave", "49101600"], ["Unidad", "PIEZA"],
+      ["Clave SAT", "49101600"], ["Unidad", "PIEZA"],
     ];
     return `<div class="renglon"><label class="marca" title="Incluir en el Excel"><input type="checkbox" class="elegir" data-k="${k}" checked></label>${datos.map(([e, v, largo]) =>
       `<button class="c${largo ? " largo" : ""}" data-v="${esc(v)}"><small>${e}</small><span>${esc(v)}</span></button>`).join("")}</div>`;
@@ -89,7 +89,7 @@ function descargarProductos() {
   const filas = elegidos.map((c) => {
     const sku = String(parseInt(c[0], 10)), modelo = c[3].trim(), desc = oracion(c[4]);
     const f = {
-      "Clave": 49101600, "Clave Prod/Serv SAT": 49101600, "Clave Unidad SAT": "H87", "Código Tipo producto": 1,
+      "Clave": sku, "Clave Prod/Serv SAT": 49101600,          // Clave = SKU de Casa Palacio (único); la del SAT siempre 49101600 "Clave Unidad SAT": "H87", "Código Tipo producto": 1,
       "Disponible a la venta": 1, "Divisa": "MXN", "Impuesto": "IVA 16%", "Nuevo Producto": 1,
       "Precio Lista": Number(num(c[9]).toFixed(2)), "Producto": `sku ${sku} mod ${modelo} ${desc}`, "Producto Demo": 0, "Servicio": 0,
       "Unidad Base": "PIEZA", "Unidad de Compra": "PIEZA", "Unidad de Venta": "PIEZA", "Unidad Fiscal": "PIEZA",
