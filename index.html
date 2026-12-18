@@ -15,7 +15,7 @@
   #zona small { display: block; color: var(--suave); font-size: 15px; margin-top: 6px; }
   .error { color: var(--error); margin-top: 12px; }
   #lista { margin-top: 20px; }
-  .renglon { display: grid; grid-template-columns: minmax(0, 2fr) auto auto minmax(0, 1.6fr) auto auto; gap: 8px; background: var(--tarjeta); border: 1px solid var(--linea); padding: 10px 12px; margin-bottom: 8px; }
+  .renglon { display: grid; grid-template-columns: minmax(0, 2fr) auto auto minmax(0, 1.6fr) auto auto auto auto; gap: 8px; background: var(--tarjeta); border: 1px solid var(--linea); padding: 10px 12px; margin-bottom: 8px; }
   .c { display: flex; flex-direction: column; align-items: flex-start; text-align: left; font: inherit; cursor: pointer; background: var(--fondo);
     color: var(--tinta); border: 1px solid var(--linea); border-radius: 2px; padding: 6px 11px 7px; max-width: 100%; }
   .c:hover { border-color: var(--beige); }
@@ -51,6 +51,7 @@ function mostrar(texto) {
       ["Producto", `sku ${sku} mod ${modelo} ${desc}`, true],
       ["SKU", sku], ["Modelo", modelo], ["Descripción", desc],
       ["Cantidad", String(num(c[8]))], ["Precio", num(c[9]).toFixed(2)],
+      ["Clave", "49101600"], ["Unidad", "PIEZA"],
     ];
     return `<div class="renglon">${datos.map(([e, v, largo]) =>
       `<button class="c${largo ? " largo" : ""}" data-v="${esc(v)}"><small>${e}</small><span>${esc(v)}</span></button>`).join("")}</div>`;
