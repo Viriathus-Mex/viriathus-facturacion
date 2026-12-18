@@ -48,6 +48,8 @@
 // un clic en un dato lo copia para pegarlo en CONTPAQi. El archivo se lee aquí mismo, no se sube a ningún lado.
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+/** «TELEFONO BAQUELITA» → «Telefono baquelita»: solo la primera letra en mayúscula */
+const oracion = (t) => { const x = String(t || "").replace(/\s+/g, " ").trim().toLowerCase(); return x.charAt(0).toUpperCase() + x.slice(1); };
 const num = (t) => { t = String(t || "").trim(); const v = parseFloat(t.replace(/[-\s,]/g, "")) || 0; return t.endsWith("-") || t.startsWith("-") ? -v : v; };
 
 function mostrar(texto) {
@@ -59,7 +61,7 @@ function mostrar(texto) {
   $("todos").checked = true;
   if (!vendidos.length) { $("lista").innerHTML = ""; $("error").textContent = "No encontré productos vendidos en este archivo."; return; }
   $("lista").innerHTML = vendidos.map((c, k) => {
-    const sku = String(parseInt(c[0], 10)), modelo = c[3].trim(), desc = c[4].trim().replace(/\s+/g, " ");
+    const sku = String(parseInt(c[0], 10)), modelo = c[3].trim(), desc = oracion(c[4]);
     const datos = [
       ["Producto", `sku ${sku} mod ${modelo} ${desc}`, true],
       ["SKU", sku], ["Modelo", modelo], ["Descripción", desc],
@@ -85,7 +87,7 @@ function descargarProductos() {
   if (!elegidos.length) { $("error").textContent = "Marca al menos un producto para descargar."; return; }
   $("error").textContent = "";
   const filas = elegidos.map((c) => {
-    const sku = String(parseInt(c[0], 10)), modelo = c[3].trim(), desc = c[4].trim().replace(/\s+/g, " ");
+    const sku = String(parseInt(c[0], 10)), modelo = c[3].trim(), desc = oracion(c[4]);
     const f = {
       "Clave": 49101600, "Clave Prod/Serv SAT": 49101600, "Clave Unidad SAT": "H87", "Código Tipo producto": 1,
       "Disponible a la venta": 1, "Divisa": "MXN", "Impuesto": "IVA 16%", "Nuevo Producto": 1,
